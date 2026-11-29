@@ -11,7 +11,7 @@ export interface MoodCheckin { id:string; mood:MoodValue; note?:string; createdA
 export interface QuietMoment { id:string; text:string; createdAt:string }
 
 const DB_BASE='solace-local'
-const DB_VERSION=6
+const DB_VERSION=7
 const ENTRIES='entries'
 const COLLECTIONS='collections'
 const DRAFTS='drafts'
@@ -26,7 +26,7 @@ const PLAYLISTS='music-playlists'
 const CURRENT_ACTIVITIES='current-activities'
 const SPOTIFY_CONNECTIONS='spotify-connections'
 const SPOTIFY_IMPORTS='spotify-imports'
-const MEDIA_ASSETS='media-assets'
+const MEDIA_ASSETS='media-assets'\nconst COMPANION_CONVERSATIONS='companion-conversations'
 
 // The guest database keeps legacy local records. Signed-in accounts get a separate
 // database name, preventing accidental cross-account access on shared devices.
@@ -56,7 +56,7 @@ function openDatabase():Promise<IDBDatabase>{
       if(!db.objectStoreNames.contains(CURRENT_ACTIVITIES)) db.createObjectStore(CURRENT_ACTIVITIES,{keyPath:'id'})
       if(!db.objectStoreNames.contains(SPOTIFY_CONNECTIONS)) db.createObjectStore(SPOTIFY_CONNECTIONS,{keyPath:'spotifyUserId'})
       if(!db.objectStoreNames.contains(SPOTIFY_IMPORTS)) db.createObjectStore(SPOTIFY_IMPORTS,{keyPath:'id'})
-      if(!db.objectStoreNames.contains(MEDIA_ASSETS)) db.createObjectStore(MEDIA_ASSETS,{keyPath:'id'})
+      if(!db.objectStoreNames.contains(MEDIA_ASSETS)) db.createObjectStore(MEDIA_ASSETS,{keyPath:'id'})\n      if(!db.objectStoreNames.contains(COMPANION_CONVERSATIONS)) db.createObjectStore(COMPANION_CONVERSATIONS,{keyPath:'id'})
     }
     request.onsuccess=()=>resolve(request.result)
     request.onerror=()=>reject(request.error)
@@ -167,3 +167,11 @@ export async function getAllTags():Promise<string[]>{
   }))
   return [...unique.values()].sort((a,b)=>a.localeCompare(b))
 }
+
+
+// AI Companion conversations are stored locally in the active account-scoped database.
+export interface CompanionMessage { id:string; role:'user'|'assistant'; content:string; createdAt:string }
+export interface CompanionConversation { id:string; title:string; createdAt:string; updatedAt:string; messages:CompanionMessage[] }
+export async function getCompanionConversations():Promise<CompanionConversation[]>{const rows=await runRequest<CompanionConversation[]>(COMPANION_CONVERSATIONS,'readonly',store=>store.getAll());return rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}
+export async function saveCompanionConversation(item:CompanionConversation):Promise<void>{await runRequest(COMPANION_CONVERSATIONS,'readwrite',store=>store.put(item))}
+export async function deleteCompanionConversation(id:string):Promise<void>{await runRequest(COMPANION_CONVERSATIONS,'readwrite',store=>store.delete(id))}
