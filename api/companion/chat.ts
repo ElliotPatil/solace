@@ -60,7 +60,7 @@ export default async function handler(req: Request, res: Response) {
     for (const item of body.context) {
       if (!item || typeof item !== 'object') return res.status(400).json({ error:'Shared context is invalid.' })
       const row = item as Record<string,unknown>
-      if (!['memory','reflection','experience'].includes(String(row.kind)) || typeof row.title !== 'string' || row.title.length > 120 || typeof row.body !== 'string' || row.body.length > 900 || typeof row.createdAt !== 'string' || !Array.isArray(row.tags) || row.tags.length > 8 || row.tags.some(tag => typeof tag !== 'string' || tag.length > 40)) return res.status(400).json({ error:'Shared context is invalid.' })
+      if (row.privacy !== 'ai-readable' || !['memory','reflection','experience'].includes(String(row.kind)) || typeof row.title !== 'string' || row.title.length > 120 || typeof row.body !== 'string' || row.body.length > 900 || typeof row.createdAt !== 'string' || !Array.isArray(row.tags) || row.tags.length > 8 || row.tags.some(tag => typeof tag !== 'string' || tag.length > 40)) return res.status(400).json({ error:'Shared context is invalid.' })
     }
   }
 
