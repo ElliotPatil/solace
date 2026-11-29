@@ -26,6 +26,12 @@ export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   if (req.method !== 'POST') { res.setHeader('Allow','POST'); return res.status(405).json({ error:'Method not allowed.' }) }
+  const origin = req.headers.origin
+  const host = req.headers['x-forwarded-host'] || req.headers.host
+  if (typeof origin === 'string' && typeof host === 'string') {
+    try { if (new URL(origin).host !== host) return res.status(403).json({ error:'Cross-origin requests are not allowed.' }) }
+    catch { return res.status(403).json({ error:'Invalid request origin.' }) }
+  }
   const contentLength = Number(req.headers['content-length'] || 0)
   if (contentLength > 24_000) return res.status(413).json({ error:'Request is too large.' })
 
@@ -33,9 +39,12 @@ export default async function handler(req: Request, res: Response) {
   const bearer = typeof authorization === 'string' ? authorization.match(/^Bearer (.+)$/i)?.[1] : undefined
   if (!bearer) return res.status(401).json({ error:'Sign in is required.' })
 
+  let adminAuth
+  try { adminAuth = getAdminAuth() }
+  catch { return res.status(503).json({ error:'Server authentication is not configured yet.' }) }
   let uid: string
   try {
-    const decoded = await getAdminAuth().verifyIdToken(bearer, true)
+    const decoded = await adminAuth.verifyIdToken(bearer, true)
     uid = decoded.uid
   } catch {
     return res.status(401).json({ error:'Your session could not be verified. Please sign in again.' })
@@ -48,7 +57,7 @@ export default async function handler(req: Request, res: Response) {
   else bucket.count += 1
 
   const body = req.body as Record<string,unknown> | null
-  if (!body || typeof body !== 'object' || !text(body.message,4000) || !text(body.conversationId,100)) return res.status(400).json({ error:'The message is invalid.' })
+  if (!body || typeof body !== 'object' || JSON.stringify(body).length > 24_000 || !text(body.message,4000) || !text(body.conversationId,100)) return res.status(400).json({ error:'The message is invalid.' })
   if (!Array.isArray(body.history) || body.history.length > 12) return res.status(400).json({ error:'Conversation history is invalid.' })
   for (const item of body.history) {
     if (!item || typeof item !== 'object') return res.status(400).json({ error:'Conversation history is invalid.' })
