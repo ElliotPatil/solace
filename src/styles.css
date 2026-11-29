@@ -949,7 +949,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable="true"] *{ -webk
 /* Full-card banners: preserve the complete original image, never crop or stretch */
 .interest-card-media{isolation:isolate;min-height:350px;background:#0d1119}
 .interest-card-media>.media-uploader{position:absolute;inset:0;z-index:0;display:block;margin:0;pointer-events:none}
-.interest-card-media .media-uploader-heading{display:none}
+
 .interest-card-media .media-banner-slot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .interest-card-media .media-banner{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:radial-gradient(ellipse at center,rgba(91,111,139,.18),transparent 72%),#0d1119}
 .interest-card-media .media-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.82}
