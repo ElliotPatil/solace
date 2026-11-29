@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Lock, Send, Sparkles, Trash2, ShieldCheck, MessageCircle, Plus } from 'lucide-react'
-import { auth } from '../firebase'
-import { getEntries, getCompanionConversations, saveCompanionConversation, deleteCompanionConversation, type Entry, type CompanionConversation, type CompanionMessage } from '../db'
+import { getCompanionConversations, saveCompanionConversation, deleteCompanionConversation, type Entry, type CompanionConversation, type CompanionMessage } from '../db'
 
 type Props = { user: { getIdToken: () => Promise<string> } | null; entries: Entry[] }
 
@@ -32,14 +31,8 @@ export default function AICompanionPage({ user, entries }: Props) {
     .filter(entry => entry.privacy === 'ai-readable')
     .sort((a,b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 8)
-    .map(entry => ({ title: entry.title.slice(0,120), body: entry.body.slice(0,900), kind: entry.kind, createdAt: entry.createdAt, tags: (entry.tags || []).slice(0,8).map(tag => tag.slice(0,40)) }))
+    .map(entry => ({ privacy: 'ai-readable' as const, title: entry.title.slice(0,120), body: entry.body.slice(0,900), kind: entry.kind, createdAt: entry.createdAt, tags: (entry.tags || []).slice(0,8).map(tag => tag.slice(0,40)) }))
     .filter(entry => entry.title || entry.body), [entries])
-
-  async function persist(next: CompanionConversation[]) {
-    setConversations(next)
-    const current = next.find(item => item.id === activeId)
-    if (current) await saveCompanionConversation(current)
-  }
 
   function startConversation() {
     const item: CompanionConversation = { id: newId(), title: 'A new conversation', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), messages: [] }
