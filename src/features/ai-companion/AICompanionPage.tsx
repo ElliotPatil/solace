@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Lock, Send, Sparkles, Trash2, ShieldCheck, MessageCircle, Plus } from 'lucide-react'
 import { getCompanionConversations, saveCompanionConversation, deleteCompanionConversation, type Entry, type CompanionConversation, type CompanionMessage } from '../db'
 
-type Props = { user: { getIdToken: () => Promise<string> } | null; entries: Entry[] }
+type Props = { user: { uid: string; getIdToken: () => Promise<string> } | null; entries: Entry[] }
 
 function newId() { return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2) }
 
@@ -17,6 +17,9 @@ export default function AICompanionPage({ user, entries }: Props) {
 
   useEffect(() => {
     let alive = true
+    setLoading(true)
+    setConversations([])
+    setActiveId(null)
     getCompanionConversations().then(items => {
       if (!alive) return
       setConversations(items)
@@ -24,7 +27,7 @@ export default function AICompanionPage({ user, entries }: Props) {
     }).catch(() => { if (alive) setNotice('Conversations could not be loaded on this device.') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [])
+  }, [user?.uid])
 
   const active = conversations.find(item => item.id === activeId) ?? null
   const eligibleEntries = useMemo(() => entries
