@@ -5,7 +5,23 @@ import './styles.css'
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+    let refreshing = false
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return
+      refreshing = true
+      window.location.reload()
+    })
+
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(registration => {
+        // Check immediately and whenever the installed PWA returns to the foreground.
+        void registration.update().catch(() => undefined)
+        window.addEventListener('focus', () => {
+          void registration.update().catch(() => undefined)
+        })
+      })
+      .catch(() => undefined)
   })
 }
 
