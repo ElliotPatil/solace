@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Lock, Send, Sparkles, Trash2, ShieldCheck, MessageCircle, Plus } from 'lucide-react'
-import { getCompanionConversations, saveCompanionConversation, deleteCompanionConversation, type Entry, type CompanionConversation, type CompanionMessage } from '../db'
+import { getCompanionConversations, saveCompanionConversation, deleteCompanionConversation, type Entry, type CompanionConversation, type CompanionMessage } from '../../db'
 
 type Props = { user: { uid: string; getIdToken: () => Promise<string> } | null; entries: Entry[] }
 
