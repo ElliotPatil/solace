@@ -69,3 +69,51 @@ export function buildProviderRequest(input: CompanionInput): ProviderRequest {
 
   return { messages, maxOutputTokens: 900 }
 }
+
+
+/**
+ * OpenRouter adapter. Secrets and model selection stay in server environment
+ * variables; this module must only be imported by the server API.
+ */
+export function createOpenRouterProvider(model: string): CompanionProvider {
+  return {
+    async generate(request: ProviderRequest): Promise<string> {
+      const apiKey = process.env.OPENROUTER_API_KEY
+      if (!apiKey) throw new Error('AI provider is not configured.')
+
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://solacehq.vercel.app',
+          'X-Title': 'Solace',
+        },
+        body: JSON.stringify({
+          model,
+          messages: request.messages,
+          max_tokens: request.maxOutputTokens,
+        }),
+        signal: AbortSignal.timeout(45000),
+      })
+
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        const status = response.status
+        if (status === 401 || status === 403) {
+          throw new Error('The AI provider rejected its credentials or model access.')
+        }
+        if (status === 429) {
+          throw new Error('The AI provider is busy or its usage limit has been reached.')
+        }
+        throw new Error('The AI provider could not complete the request.')
+      }
+
+      const reply = data?.choices?.[0]?.message?.content
+      if (typeof reply !== 'string' || !reply.trim()) {
+        throw new Error('The AI provider returned an empty response.')
+      }
+      return reply.trim()
+    },
+  }
+}
