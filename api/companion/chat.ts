@@ -2,6 +2,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import {
   buildProviderRequest,
+  createOpenRouterProvider,
   type CompanionInput,
 } from './provider'
 
@@ -77,7 +78,32 @@ export default async function handler(req: Request, res: Response) {
     }
   }
 
-  // Chat content and journal context are intentionally not logged or persisted here.
-  // The provider adapter is deliberately not activated in this foundation commit.
-  return res.status(503).json({ error:'The secure Companion backend is ready, but no AI provider is configured yet.' })
+  // Keep provider credentials and model selection on the server only.
+  const model = process.env.OPENROUTER_MODEL
+  if (!process.env.OPENROUTER_API_KEY || !model) {
+    return res.status(503).json({ error:'The AI provider is not configured on the server yet.' })
+  }
+
+  // The client currently includes the latest message in history. Remove that
+  // final copy because buildProviderRequest appends the current message itself.
+  const receivedHistory = body.history as Array<{ role: 'user' | 'assistant'; content: string }>
+  const history = receivedHistory.at(-1)?.role === 'user' &&
+    receivedHistory.at(-1)?.content === body.message
+      ? receivedHistory.slice(0, -1)
+      : receivedHistory
+
+  const input: CompanionInput = {
+    message: body.message,
+    history,
+    context: (body.context ?? []) as CompanionInput['context'],
+  }
+
+  try {
+    const provider = createOpenRouterProvider(model)
+    const reply = await provider.generate(buildProviderRequest(input))
+    return res.status(200).json({ reply })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'The Companion could not respond right now.'
+    return res.status(502).json({ error: message })
+  }
 }
