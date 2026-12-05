@@ -1,5 +1,9 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
+import {
+  buildProviderRequest,
+  type CompanionInput,
+} from './provider'
 
 type Request = { method?: string; headers: Record<string,string|string[]|undefined>; body?: unknown }
 type Response = { status: (code:number)=>Response; json: (body:unknown)=>void; setHeader: (name:string,value:string)=>void }
@@ -69,7 +73,7 @@ export default async function handler(req: Request, res: Response) {
     for (const item of body.context) {
       if (!item || typeof item !== 'object') return res.status(400).json({ error:'Shared context is invalid.' })
       const row = item as Record<string,unknown>
-      if (row.privacy !== 'ai-readable' || !['memory','reflection','experience'].includes(String(row.kind)) || typeof row.title !== 'string' || row.title.length > 120 || typeof row.body !== 'string' || row.body.length > 900 || typeof row.createdAt !== 'string' || !Array.isArray(row.tags) || row.tags.length > 8 || row.tags.some(tag => typeof tag !== 'string' || tag.length > 40)) return res.status(400).json({ error:'Shared context is invalid.' })
+      if (row.privacy !== 'ai-readable' || !['memory','reflection','experience'].includes(String(row.kind)) || typeof row.title !== 'string' || row.title.length > 120 || typeof row.body !== 'string' || row.body.length > 4000 || typeof row.createdAt !== 'string' || row.createdAt.length > 40 || !Array.isArray(row.tags) || row.tags.length > 12 || row.tags.some(tag => typeof tag !== 'string' || tag.length > 40)) return res.status(400).json({ error:'Shared context is invalid.' })
     }
   }
 
