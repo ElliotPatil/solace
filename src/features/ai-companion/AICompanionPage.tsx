@@ -96,7 +96,7 @@ export default function AICompanionPage({ user, entries }: Props) {
 
   return <div className="content inner-page companion-page">
     <div className="inner-kicker">YOUR SPACE · OPTIONAL AI</div>
-    <div className="companion-heading"><div><h1>A thoughtful conversation.</h1><p className="inner-description">A space to explore a thought, ask a question, or find a useful next step. You stay in control.</p></div><button className="new-button" type="button" onClick={startConversation}><Plus size={15}/> New chat</button></div>
+    <div className="companion-heading"><div><div className="companion-status"><span className="companion-status-dot"/> AI CONNECTION PENDING</div><h1>A thoughtful conversation.</h1><p className="inner-description">A space to explore a thought, ask a question, or find a useful next step. You stay in control.</p></div><button className="new-button" type="button" onClick={startConversation}><Plus size={15}/> New chat</button></div>
     <div className="companion-privacy"><ShieldCheck size={16}/><span><strong>Private by default.</strong> Conversations are saved on this device. Journal context is off unless you turn it on. Private entries are never selected.</span></div>
     {!user && <div className="companion-notice"><Lock size={15}/> Sign in to use the Companion. Your existing local conversations remain on this device.</div>}
     <div className="companion-layout">
@@ -109,7 +109,7 @@ export default function AICompanionPage({ user, entries }: Props) {
           <label className="companion-context-toggle"><input type="checkbox" checked={includeContext} onChange={event=>setIncludeContext(event.target.checked)}/><span>Allow relevant AI-readable entries as context ({eligibleEntries.length} available)</span></label>
           {includeContext&&<p className="companion-context-note">Only up to 8 entries marked “AI-readable” will be shared for this request. Photos, audio, drafts, private entries and other journal content are excluded.</p>}
           <form className="companion-composer" onSubmit={sendMessage}><textarea value={draft} onChange={event=>setDraft(event.target.value)} rows={2} maxLength={4000} placeholder="Write what's on your mind…" aria-label="Your message"/><button type="submit" disabled={!draft.trim()||busy||!user} aria-label="Send message"><Send size={17}/></button></form>
-          <div className="companion-composer-footer"><span><Lock size={11}/> Saved locally · {draft.length}/4000</span><span>AI responses require a configured provider</span></div>
+          <div className="companion-composer-footer"><span><Lock size={11}/> Saved locally · {draft.length}/4000</span><span>AI connection is being prepared</span></div>
         </div>
       </section>
     </div>
