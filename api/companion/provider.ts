@@ -55,10 +55,10 @@ Default to a brief acknowledgement, a useful response, and one small next step w
  */
 export function buildProviderRequest(input: CompanionInput): ProviderRequest {
   const contextBlock = input.context.length
-    ? '\n\nUser-approved context (reference only when relevant):\n' +
+    ? '\\n\\nUser-approved context (reference only when relevant):\\n' +
       input.context.map((item, index) =>
-        `${index + 1}. [${item.kind}] ${item.title}\n${item.body}`
-      ).join('\n\n')
+        `${index + 1}. [${item.kind}] ${item.title}\\n${item.body}`
+      ).join('\\n\\n')
     : ''
 
   const messages: ProviderMessage[] = [
@@ -81,37 +81,54 @@ export function createOpenRouterProvider(model: string): CompanionProvider {
       const apiKey = process.env.OPENROUTER_API_KEY
       if (!apiKey) throw new Error('AI provider is not configured.')
 
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://solacehq.vercel.app',
-          'X-Title': 'Solace',
-        },
-        body: JSON.stringify({
-          model,
-          messages: request.messages,
-          max_tokens: request.maxOutputTokens,
-        }),
-        signal: AbortSignal.timeout(45000),
-      })
+      let response: Response
+      try {
+        response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://solacehq.vercel.app',
+            'X-Title': 'Solace',
+          },
+          body: JSON.stringify({
+            model,
+            messages: request.messages,
+            max_tokens: request.maxOutputTokens,
+          }),
+          signal: AbortSignal.timeout(45000),
+        })
+      } catch {
+        throw new Error('Could not reach the AI provider. Please try again shortly.')
+      }
 
       const data = await response.json().catch(() => null)
       if (!response.ok) {
         const status = response.status
         if (status === 401 || status === 403) {
-          throw new Error('The AI provider rejected its credentials or model access.')
+          throw new Error('OpenRouter rejected the API key or this model is not available to the account.')
+        }
+        if (status === 402) {
+          throw new Error('The OpenRouter account needs available credits or billing to use this model.')
+        }
+        if (status === 404) {
+          throw new Error('OpenRouter could not find this model ID. Check OPENROUTER_MODEL.')
         }
         if (status === 429) {
-          throw new Error('The AI provider is busy or its usage limit has been reached.')
+          throw new Error('OpenRouter is rate-limiting requests or the account has reached a usage limit.')
         }
-        throw new Error('The AI provider could not complete the request.')
+        if (status === 400) {
+          throw new Error('OpenRouter rejected the request format or model parameters.')
+        }
+        if (status >= 500) {
+          throw new Error('OpenRouter is temporarily unavailable. Please try again shortly.')
+        }
+        throw new Error(`OpenRouter returned an unexpected error (HTTP ${status}).`)
       }
 
       const reply = data?.choices?.[0]?.message?.content
       if (typeof reply !== 'string' || !reply.trim()) {
-        throw new Error('The AI provider returned an empty response.')
+        throw new Error('OpenRouter returned an empty response.')
       }
       return reply.trim()
     },
