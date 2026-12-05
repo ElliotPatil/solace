@@ -26,7 +26,8 @@ const PLAYLISTS='music-playlists'
 const CURRENT_ACTIVITIES='current-activities'
 const SPOTIFY_CONNECTIONS='spotify-connections'
 const SPOTIFY_IMPORTS='spotify-imports'
-const MEDIA_ASSETS='media-assets'\nconst COMPANION_CONVERSATIONS='companion-conversations'
+const MEDIA_ASSETS='media-assets'
+const COMPANION_CONVERSATIONS='companion-conversations'
 
 // The guest database keeps legacy local records. Signed-in accounts get a separate
 // database name, preventing accidental cross-account access on shared devices.
@@ -56,7 +57,8 @@ function openDatabase():Promise<IDBDatabase>{
       if(!db.objectStoreNames.contains(CURRENT_ACTIVITIES)) db.createObjectStore(CURRENT_ACTIVITIES,{keyPath:'id'})
       if(!db.objectStoreNames.contains(SPOTIFY_CONNECTIONS)) db.createObjectStore(SPOTIFY_CONNECTIONS,{keyPath:'spotifyUserId'})
       if(!db.objectStoreNames.contains(SPOTIFY_IMPORTS)) db.createObjectStore(SPOTIFY_IMPORTS,{keyPath:'id'})
-      if(!db.objectStoreNames.contains(MEDIA_ASSETS)) db.createObjectStore(MEDIA_ASSETS,{keyPath:'id'})\n      if(!db.objectStoreNames.contains(COMPANION_CONVERSATIONS)) db.createObjectStore(COMPANION_CONVERSATIONS,{keyPath:'id'})
+      if(!db.objectStoreNames.contains(MEDIA_ASSETS)) db.createObjectStore(MEDIA_ASSETS,{keyPath:'id'})
+      if(!db.objectStoreNames.contains(COMPANION_CONVERSATIONS)) db.createObjectStore(COMPANION_CONVERSATIONS,{keyPath:'id'})
     }
     request.onsuccess=()=>resolve(request.result)
     request.onerror=()=>reject(request.error)
