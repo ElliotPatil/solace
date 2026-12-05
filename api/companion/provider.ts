@@ -115,7 +115,11 @@ export function createOpenRouterProvider(model: string): CompanionProvider {
           throw new Error('OpenRouter could not find this model ID. Check OPENROUTER_MODEL.')
         }
         if (status === 429) {
-          throw new Error('OpenRouter is rate-limiting requests or the account has reached a usage limit.')
+          const providerMessage =
+            typeof data?.error?.message === 'string'
+              ? data.error.message.slice(0, 240)
+              : 'No additional details were provided.'
+          throw new Error(`OpenRouter returned HTTP 429: ${providerMessage}`)
         }
         if (status === 400) {
           throw new Error('OpenRouter rejected the request format or model parameters.')
