@@ -115,11 +115,30 @@ export function createOpenRouterProvider(model: string): CompanionProvider {
           throw new Error('OpenRouter could not find this model ID. Check OPENROUTER_MODEL.')
         }
         if (status === 429) {
-          const providerMessage =
-            typeof data?.error?.message === 'string'
-              ? data.error.message.slice(0, 240)
+          const errorData = data?.error
+          const metadata = errorData?.metadata
+          const details = [
+            typeof metadata?.provider_name === 'string'
+              ? `provider=${metadata.provider_name.slice(0, 80)}`
+              : '',
+            typeof metadata?.limit_source === 'string'
+              ? `limit_source=${metadata.limit_source.slice(0, 100)}`
+              : '',
+            typeof metadata?.raw === 'string'
+              ? `raw=${metadata.raw.slice(0, 240)}`
+              : '',
+            typeof response.headers.get('Retry-After') === 'string'
+              ? `retry_after=${response.headers.get('Retry-After')!.slice(0, 40)}`
+              : '',
+            typeof response.headers.get('X-RateLimit-Reset') === 'string'
+              ? `rate_limit_reset=${response.headers.get('X-RateLimit-Reset')!.slice(0, 40)}`
+              : '',
+          ].filter(Boolean).join(' | ')
+          const fallback =
+            typeof errorData?.message === 'string'
+              ? errorData.message.slice(0, 180)
               : 'No additional details were provided.'
-          throw new Error(`OpenRouter returned HTTP 429: ${providerMessage}`)
+          throw new Error(`OpenRouter returned HTTP 429: ${details || fallback}`)
         }
         if (status === 400) {
           throw new Error('OpenRouter rejected the request format or model parameters.')
