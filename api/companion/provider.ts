@@ -95,6 +95,11 @@ export function createOpenRouterProvider(model: string): CompanionProvider {
             model,
             messages: request.messages,
             max_tokens: request.maxOutputTokens,
+            provider: {
+              only: ['google-vertex'],
+              allow_fallbacks: false,
+              zdr: true,
+            },
           }),
           signal: AbortSignal.timeout(45000),
         })
